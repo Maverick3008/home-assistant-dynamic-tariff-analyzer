@@ -1,16 +1,59 @@
 {
   "entity": {
     "sensor": {
-      "current_cost": {"default": "mdi:cash"},
-      "dynamic_cost": {"default": "mdi:cash-clock"},
-      "savings": {"default": "mdi:piggy-bank"},
-      "analyzed_energy": {"default": "mdi:transmission-tower-import"},
-      "coverage": {"default": "mdi:chart-donut"},
-      "suitability": {"default": "mdi:chart-bell-curve-cumulative"}
+      "current_cost": {
+        "default": "mdi:cash"
+      },
+      "dynamic_cost": {
+        "default": "mdi:cash-clock"
+      },
+      "savings": {
+        "default": "mdi:piggy-bank"
+      },
+      "analyzed_energy": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "coverage": {
+        "default": "mdi:chart-donut"
+      },
+      "suitability": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
+      "optimized_dynamic_cost": {
+        "default": "mdi:chart-timeline-variant-shimmer"
+      },
+      "optimized_savings": {
+        "default": "mdi:piggy-bank-outline"
+      },
+      "optimized_savings_percent": {
+        "default": "mdi:percent"
+      },
+      "ev_savings": {
+        "default": "mdi:car-electric"
+      },
+      "battery_savings": {
+        "default": "mdi:battery-charging"
+      },
+      "shifted_ev_energy": {
+        "default": "mdi:ev-station"
+      },
+      "optimized_grid_import": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "battery_cycles": {
+        "default": "mdi:battery-sync"
+      },
+      "optimization_mode": {
+        "default": "mdi:tune-variant"
+      }
     },
     "button": {
-      "recalculate": {"default": "mdi:calculator"},
-      "refresh_prices": {"default": "mdi:download"}
+      "recalculate": {
+        "default": "mdi:calculator"
+      },
+      "refresh_prices": {
+        "default": "mdi:download"
+      }
     }
   }
 }

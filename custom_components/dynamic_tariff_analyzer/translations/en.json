@@ -47,10 +47,51 @@
           "custom_start": "Start date",
           "custom_end": "End date"
         }
+      },
+      "optimization": {
+        "title": "Flexible loads",
+        "description": "Optionally add historical consumers whose energy demand could be shifted under a dynamic tariff. The integration only simulates and never controls devices.",
+        "data": {
+          "ev_enabled": "Optimize EV charging",
+          "battery_enabled": "Optimize home battery"
+        }
+      },
+      "ev": {
+        "title": "Electric vehicle",
+        "description": "Select the cumulative energy meter for the wallbox/vehicle. Historical charging sessions are shifted to the cheapest price intervals inside the allowed charging window.",
+        "data": {
+          "ev_energy_entity": "EV charging energy",
+          "ev_max_charge_kw": "Maximum charging power",
+          "ev_window_start": "Charging window starts",
+          "ev_window_end": "Charging window ends"
+        }
+      },
+      "battery": {
+        "title": "Home battery",
+        "description": "Accurate battery simulation requires whole-home consumption and PV generation energy meters. The analyzer reconstructs demand without the historical battery and optimizes it again.",
+        "data": {
+          "house_energy_entity": "Home consumption energy",
+          "pv_energy_entity": "PV generation energy",
+          "battery_capacity_kwh": "Battery capacity",
+          "battery_min_soc": "Minimum SOC",
+          "battery_max_soc": "Maximum SOC",
+          "battery_initial_soc": "SOC at start/end of day",
+          "battery_max_charge_kw": "Maximum charge power",
+          "battery_max_discharge_kw": "Maximum discharge power",
+          "battery_charge_efficiency": "Charge efficiency",
+          "battery_discharge_efficiency": "Discharge efficiency",
+          "battery_degradation_cost": "Battery degradation cost per delivered kWh",
+          "feed_in_opportunity_price": "Feed-in tariff / opportunity value",
+          "battery_allow_grid_charge": "Allow battery charging from grid"
+        }
       }
     },
     "error": {
-      "invalid_date_range": "The end date must not be before the start date."
+      "invalid_date_range": "The end date must not be before the start date.",
+      "battery_soc_order": "Minimum SOC must be lower than maximum SOC.",
+      "battery_initial_soc": "Daily start SOC must be between minimum and maximum SOC.",
+      "battery_entities_required": "Home consumption and PV generation are required for battery optimization.",
+      "ev_entity_required": "An EV energy meter is required for EV optimization."
     },
     "abort": {
       "already_configured": "Dynamic Tariff Analyzer is already configured."
@@ -60,7 +101,7 @@
     "step": {
       "init": {
         "title": "Configure Dynamic Tariff Analyzer",
-        "description": "Change the data source, analysis period and tariff parameters. The entry reloads after saving.",
+        "description": "Change tariffs, analysis period and optional flexible loads. Optimization is a historical simulation and never controls devices.",
         "data": {
           "energy_entity": "Grid import energy sensor",
           "period": "Analysis period",
@@ -77,7 +118,26 @@
           "dynamic_provider_markup": "Dynamic tariff provider markup",
           "dynamic_base_fee": "Dynamic tariff monthly base fee",
           "custom_start": "Custom start date",
-          "custom_end": "Custom end date"
+          "custom_end": "Custom end date",
+          "ev_enabled": "Optimize EV charging",
+          "ev_energy_entity": "EV charging energy",
+          "ev_max_charge_kw": "EV maximum charging power",
+          "ev_window_start": "EV charging window starts",
+          "ev_window_end": "EV charging window ends",
+          "battery_enabled": "Optimize home battery",
+          "house_energy_entity": "Home consumption energy",
+          "pv_energy_entity": "PV generation energy",
+          "battery_capacity_kwh": "Battery capacity",
+          "battery_min_soc": "Minimum SOC",
+          "battery_max_soc": "Maximum SOC",
+          "battery_initial_soc": "SOC at start/end of day",
+          "battery_max_charge_kw": "Battery maximum charge power",
+          "battery_max_discharge_kw": "Battery maximum discharge power",
+          "battery_charge_efficiency": "Charge efficiency",
+          "battery_discharge_efficiency": "Discharge efficiency",
+          "battery_degradation_cost": "Battery degradation cost per kWh",
+          "feed_in_opportunity_price": "Feed-in tariff / opportunity value",
+          "battery_allow_grid_charge": "Allow grid charging"
         }
       }
     }
@@ -159,6 +219,33 @@
       },
       "analyzed_days": {
         "name": "Analyzed days"
+      },
+      "optimized_dynamic_cost": {
+        "name": "Optimized dynamic cost"
+      },
+      "optimized_savings": {
+        "name": "Optimized dynamic savings"
+      },
+      "optimized_savings_percent": {
+        "name": "Optimized dynamic savings percent"
+      },
+      "ev_savings": {
+        "name": "EV shifting savings"
+      },
+      "battery_savings": {
+        "name": "Additional battery savings"
+      },
+      "shifted_ev_energy": {
+        "name": "Optimized EV charging energy"
+      },
+      "optimized_grid_import": {
+        "name": "Optimized grid import"
+      },
+      "battery_cycles": {
+        "name": "Simulated battery full cycles"
+      },
+      "optimization_mode": {
+        "name": "Optimization mode"
       }
     },
     "button": {

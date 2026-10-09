@@ -52,6 +52,36 @@ def _weighted_market_price(interval: ConsumptionInterval, prices: list[MarketPri
     return weighted / total_seconds, min(1.0, total_seconds / duration)
 
 
+def _market_price_map(
+    intervals: list[ConsumptionInterval],
+    prices: list[MarketPriceInterval],
+) -> dict[datetime, tuple[float, float]]:
+    """Match consumption intervals to market prices in linear time."""
+    result: dict[datetime, tuple[float, float]] = {}
+    ordered_intervals = sorted(intervals, key=lambda row: row.start)
+    ordered_prices = sorted(prices, key=lambda row: row.start)
+    price_idx = 0
+    for interval in ordered_intervals:
+        while price_idx < len(ordered_prices) and ordered_prices[price_idx].end <= interval.start:
+            price_idx += 1
+        idx = price_idx
+        total_seconds = 0.0
+        weighted = 0.0
+        while idx < len(ordered_prices) and ordered_prices[idx].start < interval.end:
+            price = ordered_prices[idx]
+            overlap_start = max(interval.start, price.start)
+            overlap_end = min(interval.end, price.end)
+            if overlap_end > overlap_start:
+                seconds = (overlap_end - overlap_start).total_seconds()
+                total_seconds += seconds
+                weighted += seconds * price.eur_per_kwh
+            idx += 1
+        duration = max(1.0, (interval.end - interval.start).total_seconds())
+        if total_seconds > 0:
+            result[interval.start] = (weighted / total_seconds, min(1.0, total_seconds / duration))
+    return result
+
+
 def _suitability(savings_percent: float | None, expensive_share: float | None) -> str:
     if savings_percent is None:
         return "unknown"
@@ -96,13 +126,18 @@ def analyze(
     covered_energy = 0.0
     covered_seconds = 0.0
     interval_market_values: list[tuple[float, float]] = []
+    market_map = _market_price_map(consumption, prices)
 
     for item in sorted(consumption, key=lambda row: row.start):
         if item.end <= item.start:
             continue
         kwh = max(0.0, item.kwh)
-        market, coverage = _weighted_market_price(item, prices)
-        if market is None or coverage < 0.999:
+        matched = market_map.get(item.start)
+        if matched is None:
+            result.missing_interval_count += 1
+            continue
+        market, coverage = matched
+        if coverage < 0.999:
             result.missing_interval_count += 1
             continue
         local = item.start.astimezone(tz)

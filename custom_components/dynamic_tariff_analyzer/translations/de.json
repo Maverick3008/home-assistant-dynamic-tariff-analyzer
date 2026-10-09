@@ -47,10 +47,51 @@
           "custom_start": "Startdatum",
           "custom_end": "Enddatum"
         }
+      },
+      "optimization": {
+        "title": "Optimierbare Verbraucher",
+        "description": "Optional kannst du historische Verbraucher angeben, deren Energiebedarf bei einem dynamischen Tarif zeitlich verschoben werden könnte. Die Integration simuliert nur und steuert keine Geräte.",
+        "data": {
+          "ev_enabled": "Elektroauto optimieren",
+          "battery_enabled": "Batteriespeicher optimieren"
+        }
+      },
+      "ev": {
+        "title": "Elektroauto",
+        "description": "Wähle den kumulativen Energiezähler der Wallbox/des Fahrzeugs. Historische Ladevorgänge werden innerhalb des erlaubten Fensters auf die günstigsten Preisintervalle verschoben.",
+        "data": {
+          "ev_energy_entity": "EV-Ladeenergie",
+          "ev_max_charge_kw": "Maximale Ladeleistung",
+          "ev_window_start": "Ladefenster beginnt",
+          "ev_window_end": "Ladefenster endet"
+        }
+      },
+      "battery": {
+        "title": "Batteriespeicher",
+        "description": "Für eine korrekte Akku-Simulation werden Hausverbrauch und PV-Erzeugung als Energiezähler benötigt. So wird der Bedarf ohne den historischen Akku rekonstruiert und anschließend neu optimiert.",
+        "data": {
+          "house_energy_entity": "Hausverbrauch Energie",
+          "pv_energy_entity": "PV-Erzeugung Energie",
+          "battery_capacity_kwh": "Akkukapazität",
+          "battery_min_soc": "Minimaler SOC",
+          "battery_max_soc": "Maximaler SOC",
+          "battery_initial_soc": "SOC zu Tagesbeginn/-ende",
+          "battery_max_charge_kw": "Maximale Ladeleistung",
+          "battery_max_discharge_kw": "Maximale Entladeleistung",
+          "battery_charge_efficiency": "Ladewirkungsgrad",
+          "battery_discharge_efficiency": "Entladewirkungsgrad",
+          "battery_degradation_cost": "Akkukosten/Verschleiß je abgegebener kWh",
+          "feed_in_opportunity_price": "Einspeisevergütung / Opportunitätswert",
+          "battery_allow_grid_charge": "Netzladung des Akkus erlauben"
+        }
       }
     },
     "error": {
-      "invalid_date_range": "Das Enddatum darf nicht vor dem Startdatum liegen."
+      "invalid_date_range": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+      "battery_soc_order": "Minimaler SOC muss kleiner als maximaler SOC sein.",
+      "battery_initial_soc": "Der Tages-Start-SOC muss zwischen minimalem und maximalem SOC liegen.",
+      "battery_entities_required": "Für die Akku-Simulation müssen Hausverbrauch und PV-Erzeugung gewählt werden.",
+      "ev_entity_required": "Für die EV-Optimierung muss ein EV-Energiezähler gewählt werden."
     },
     "abort": {
       "already_configured": "Dynamic Tariff Analyzer ist bereits eingerichtet."
@@ -60,7 +101,7 @@
     "step": {
       "init": {
         "title": "Dynamic Tariff Analyzer konfigurieren",
-        "description": "Datenquelle, Analysezeitraum und Tarifparameter ändern. Nach dem Speichern wird die Integration neu geladen.",
+        "description": "Tarife, Zeitraum und optionale flexible Verbraucher ändern. Die Optimierung ist eine historische Simulation; es werden keine Geräte gesteuert.",
         "data": {
           "energy_entity": "Netzbezugs-Energiesensor",
           "period": "Analysezeitraum",
@@ -77,7 +118,26 @@
           "dynamic_provider_markup": "Anbieteraufschlag dynamischer Tarif",
           "dynamic_base_fee": "Grundpreis dynamischer Tarif",
           "custom_start": "Benutzerdefiniertes Startdatum",
-          "custom_end": "Benutzerdefiniertes Enddatum"
+          "custom_end": "Benutzerdefiniertes Enddatum",
+          "ev_enabled": "Elektroauto optimieren",
+          "ev_energy_entity": "EV-Ladeenergie",
+          "ev_max_charge_kw": "EV maximale Ladeleistung",
+          "ev_window_start": "EV-Ladefenster beginnt",
+          "ev_window_end": "EV-Ladefenster endet",
+          "battery_enabled": "Batteriespeicher optimieren",
+          "house_energy_entity": "Hausverbrauch Energie",
+          "pv_energy_entity": "PV-Erzeugung Energie",
+          "battery_capacity_kwh": "Akkukapazität",
+          "battery_min_soc": "Minimaler SOC",
+          "battery_max_soc": "Maximaler SOC",
+          "battery_initial_soc": "SOC zu Tagesbeginn/-ende",
+          "battery_max_charge_kw": "Akku maximale Ladeleistung",
+          "battery_max_discharge_kw": "Akku maximale Entladeleistung",
+          "battery_charge_efficiency": "Ladewirkungsgrad",
+          "battery_discharge_efficiency": "Entladewirkungsgrad",
+          "battery_degradation_cost": "Akkukosten/Verschleiß je kWh",
+          "feed_in_opportunity_price": "Einspeisevergütung / Opportunitätswert",
+          "battery_allow_grid_charge": "Netzladung erlauben"
         }
       }
     }
@@ -122,6 +182,33 @@
       },
       "analyzed_days": {
         "name": "Ausgewertete Tage"
+      },
+      "optimized_dynamic_cost": {
+        "name": "Kosten dynamisch optimiert"
+      },
+      "optimized_savings": {
+        "name": "Ersparnis dynamisch optimiert"
+      },
+      "optimized_savings_percent": {
+        "name": "Ersparnis dynamisch optimiert Prozent"
+      },
+      "ev_savings": {
+        "name": "Ersparnis durch EV-Verschiebung"
+      },
+      "battery_savings": {
+        "name": "Zusätzliche Ersparnis durch Akku"
+      },
+      "shifted_ev_energy": {
+        "name": "Optimierte EV-Ladeenergie"
+      },
+      "optimized_grid_import": {
+        "name": "Optimierter Netzbezug"
+      },
+      "battery_cycles": {
+        "name": "Simulierte Akku-Vollzyklen"
+      },
+      "optimization_mode": {
+        "name": "Optimierungsmodus"
       }
     },
     "button": {

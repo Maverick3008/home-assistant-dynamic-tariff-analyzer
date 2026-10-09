@@ -1,12 +1,18 @@
 # Dynamic Tariff Analyzer für Home Assistant
 
-Eine eigenständige Home-Assistant-Custom-Integration für die Frage:
+Eine eigenständige Home-Assistant-Custom-Integration, die historischen Stromverbrauch mit einem aktuellen Tarif und einem dynamischen Tarif vergleicht – **inklusive optionaler Simulation verschiebbarer Verbraucher wie Elektroauto und Batteriespeicher**.
 
-> **Was hätte mein tatsächlicher historischer Stromverbrauch mit einem dynamischen Stromtarif gekostet?**
+Die Integration ist eine echte Home-Assistant-Integration unter `custom_components/dynamic_tariff_analyzer`: **kein Helper, keine YAML-Lösung und keine Verbindung zu anderen Projekten**.
 
-Die Integration liest den historischen Netzbezug aus den Home-Assistant-Recorder-Statistiken, lädt die dazu passenden historischen DE/LU-Börsenpreise von SMARD/Bundesnetzagentur und verrechnet **jedes Zeitintervall mit dem Preis desselben Zeitintervalls**.
+## Drei Vergleichsszenarien
 
-Sie ist eine echte Integration – **kein Helper, keine YAML-Lösung**.
+Der Analyzer beantwortet jetzt drei getrennte Fragen:
+
+1. **Aktueller Tarif** – Was hat der tatsächlich gemessene Netzbezug gekostet?
+2. **Dynamisch, unverändert** – Was hätte exakt derselbe Netzbezug zur selben Zeit mit historischen dynamischen Preisen gekostet?
+3. **Dynamisch, optimiert** – Was hätte der Strom gekostet, wenn ausgewählte flexible Verbraucher historisch in günstigere Zeiten verschoben worden wären?
+
+Damit bleibt der unveränderte Tarifvergleich als Referenz erhalten, während zusätzlich ein realistischer Flexibilitäts-Backtest möglich ist.
 
 ## Wichtigstes Prinzip
 
@@ -14,7 +20,9 @@ Nicht:
 
 `Jahresverbrauch × durchschnittlicher Börsenpreis`
 
-sondern beispielsweise:
+sondern jedes Zeitintervall wird mit dem Preis desselben Zeitintervalls verrechnet.
+
+Beispiel:
 
 | Uhrzeit | Verbrauch | dynamischer Endkundenpreis | Kosten |
 |---|---:|---:|---:|
@@ -23,6 +31,64 @@ sondern beispielsweise:
 | 19:00 | 1,0 kWh | 0,50 €/kWh | 0,50 € |
 
 Ergebnis: **0,80 €**.
+
+## Flexible Verbraucher
+
+### Elektroauto
+
+Optional kann ein kumulativer Energiezähler der Wallbox oder des Fahrzeugs ausgewählt werden.
+
+Die Integration erkennt historische Ladephasen und verschiebt den gleichen Energiebedarf innerhalb eines konfigurierbaren Ladefensters auf die günstigsten historischen Preisintervalle.
+
+Konfigurierbar:
+
+- EV-Energiezähler
+- maximale Ladeleistung in kW
+- frühester Ladebeginn
+- spätestes Ladeende
+
+Die maximale Ladeleistung wird eingehalten. Reicht das konfigurierte Fenster nicht aus, bleibt der nicht verschiebbare Rest an seiner historischen Position.
+
+Beim einfachen EV-Backtest auf Basis des Netzbezugs wird nur der Anteil der EV-Energie verschoben, der im jeweiligen historischen Intervall auch tatsächlich im Netzbezug sichtbar war. Dadurch werden PV- oder Akkustrom nicht doppelt abgezogen.
+
+### Batteriespeicher
+
+Für den Batteriespeicher reicht der historische Netzbezug allein nicht aus, weil dessen Verlauf bereits durch die damalige Akku-Steuerung beeinflusst wurde.
+
+Für einen belastbaren Akku-Backtest werden deshalb zusätzlich benötigt:
+
+- **Hausverbrauch Energie** – echte Verbraucherlast, ohne Batterie-Ladeenergie als normalen Verbraucher zu zählen
+- **PV-Erzeugung Energie**
+
+Aus diesen Daten rekonstruiert die Integration den Bedarf ohne historische Akku-Steuerung und berechnet danach einen neuen kostenoptimalen Tagesplan.
+
+Berücksichtigt werden:
+
+- Akkukapazität
+- minimaler SOC
+- maximaler SOC
+- Start-/End-SOC des Tages
+- maximale Ladeleistung
+- maximale Entladeleistung
+- Ladewirkungsgrad
+- Entladewirkungsgrad
+- optionaler Akkuverschleiß in €/abgegebener kWh
+- Netzladung erlaubt / verboten
+- optionale Einspeisevergütung als Opportunitätswert für PV-Strom
+- tatsächliche historische dynamische Preise
+- historischer Hausverbrauch
+- historische PV-Erzeugung
+- optional bereits optimiertes EV-Laden
+
+Der Akku muss am Ende jedes simulierten Tages wieder den konfigurierten Start-SOC erreichen. Dadurch entsteht keine künstliche Ersparnis durch kostenlos angenommene Anfangsenergie.
+
+Die Simulation entlädt den Akku nicht absichtlich ins Netz. Sie optimiert Eigenverbrauch und Netzbezug.
+
+## Day-Ahead-Optimierung
+
+Die Akku- und EV-Simulation nutzt die historischen Preise des jeweiligen Day-Ahead-Zeitraums und bildet damit ein Verhalten nach, das Home Assistant mit bekannten Day-Ahead-Preisen grundsätzlich hätte planen können.
+
+Es handelt sich weiterhin um eine **historische Simulation**. Die Integration steuert keine Wallbox und keinen Akku.
 
 ## Funktionen
 
@@ -41,6 +107,10 @@ Ergebnis: **0,80 €**.
 - Winter-/Frühling-/Sommer-/Herbstauswertung
 - Tageszeit-Auswertung
 - Eignungsbewertung für einen dynamischen Tarif
+- optionaler EV-Backtest
+- optionaler Batteriespeicher-Backtest
+- getrennte Ersparnis durch EV und Akku
+- simulierte Akku-Vollzyklen
 - lokale Preis-Zwischenspeicherung
 - Diagnostics
 - Deutsch und Englisch
@@ -54,16 +124,18 @@ Bei `Auto` versucht die Integration zuerst 5-Minuten-Daten. Nur wenn mindestens 
 - 5-Minuten-Verbrauch → viertelstündliche SMARD-Preise
 - Stundenverbrauch → stündliche SMARD-Preise
 
-Damit wird keine Genauigkeit vorgetäuscht, die in den historischen Recorder-Daten nicht vorhanden ist.
+Alle optionalen Energiezähler werden mit derselben Recorder-Auflösung wie der Netzbezug geladen.
 
 ## Voraussetzung
 
-Am besten eignet sich ein Netzbezugs-Energiesensor mit:
+Für den Basisvergleich eignet sich ein Netzbezugs-Energiesensor mit:
 
 - Einheit `kWh`
 - `device_class: energy`
 - `state_class: total_increasing`
 - aktivierten Recorder-Statistiken
+
+Für EV und Akku sollten die zusätzlich ausgewählten Energiezähler ebenfalls Langzeitstatistiken besitzen.
 
 ## Installation per HACS
 
@@ -83,11 +155,11 @@ Keine manuelle YAML-Konfiguration ist nötig.
 
 ## Einrichtung
 
-### Historische Stromdaten
+### 1. Historische Stromdaten
 
-Netzbezugs-Energiesensor, Analysezeitraum und gewünschte Recorder-Auflösung auswählen.
+Netzbezugs-Energiesensor, Analysezeitraum und Recorder-Auflösung auswählen.
 
-### Aktueller Tarif
+### 2. Aktueller Tarif
 
 Unterstützt werden:
 
@@ -96,9 +168,7 @@ Unterstützt werden:
 
 Der monatliche Grundpreis wird anteilig berücksichtigt.
 
-### Dynamischer Tarif
-
-Version 0.1.0 verwendet für Deutschland den historischen DE/LU-Marktpreis von SMARD.
+### 3. Dynamischer Tarif
 
 Berechnung:
 
@@ -109,18 +179,22 @@ Börsenpreis × Faktor
 = dynamischer Endkunden-Arbeitspreis
 ```
 
-Der monatliche Grundpreis kommt separat hinzu.
+Der monatliche Grundpreis kommt separat hinzu. Negative Börsenpreise werden nicht automatisch auf 0 begrenzt.
 
-Negative Börsenpreise werden nicht automatisch auf 0 begrenzt.
+### 4. Optimierbare Verbraucher
 
-## Entitäten
+Hier kann EV- und/oder Batteriespeicher-Simulation aktiviert werden. Beide sind optional.
 
-Erzeugt werden unter anderem:
+Ohne flexible Verbraucher arbeitet die Integration genauso wie bisher als reiner Tarifvergleich.
+
+## Wichtige Sensoren
+
+Basis:
 
 - Kosten aktueller Tarif
 - Kosten dynamischer Tarif
 - Ersparnis dynamischer Tarif
-- Ersparnis in Prozent
+- Ersparnis dynamischer Tarif Prozent
 - analysierter Netzbezug
 - Datenabdeckung
 - effektiver Durchschnittspreis aktueller Tarif
@@ -128,32 +202,51 @@ Erzeugt werden unter anderem:
 - verbrauchsgewichteter Börsenpreis
 - Ersparnis Winter
 - Eignung dynamischer Tarif
-- Berechnungsauflösung
 
-Buttons:
+Optimierung:
 
-- Analyse neu berechnen
-- historische Preise aktualisieren
+- **Kosten dynamisch optimiert**
+- **Ersparnis dynamisch optimiert**
+- **Ersparnis dynamisch optimiert Prozent**
+- **Ersparnis durch EV-Verschiebung**
+- **Zusätzliche Ersparnis durch Akku**
+- **Optimierte EV-Ladeenergie**
+- **Optimierter Netzbezug**
+- **Simulierte Akku-Vollzyklen**
+- **Optimierungsmodus**
 
-Der Ersparnis-Sensor enthält zusätzlich kompakte Attribute mit Monats-, Saison- und Tageszeitwerten sowie Preisstatistiken und fehlenden Intervallen.
+Der Sensor `Kosten dynamisch optimiert` enthält zusätzliche Attribute zu:
 
-## Winterauswertung
+- Akku-Netzladung
+- Akku-PV-Ladung
+- Akku-Entladung
+- simuliertem Akkuverschleiß
+- Modell-Basiskosten
+- EV-optimierten Modellkosten
+- Hinweisen zu unvollständigen Daten
 
-Winter ist definiert als **November bis Februar**. Dadurch lässt sich separat erkennen, ob der dynamische Tarif gerade in der PV-armen Jahreszeit besser oder schlechter gewesen wäre.
+## Beispiel
 
-## Tageszeit-Auswertung
+Eine Jahresanalyse könnte z. B. zeigen:
 
-- 00–06 Uhr
-- 06–10 Uhr
-- 10–16 Uhr
-- 16–21 Uhr
-- 21–24 Uhr
+```text
+Aktueller Tarif                         1.680 €
+Dynamischer Tarif, Verhalten unverändert 1.540 €
+Dynamisch + EV optimiert                1.410 €
+Dynamisch + EV + Akku optimiert         1.260 €
+```
 
-Für jedes Fenster werden Verbrauch, Anteil und dynamische Kosten ausgewertet.
+Damit wird sichtbar, wie viel des Vorteils bereits vom Tarif selbst kommt und wie viel zusätzliche Flexibilität wert gewesen wäre.
 
-## Datenabdeckung
+## Datenqualität
 
-Fehlende Recorder- oder Preiswerte werden **nicht erfunden**. Der Sensor `Datenabdeckung` zeigt, welcher Anteil des gewünschten Zeitraums tatsächlich verrechnet werden konnte.
+Fehlende Werte werden nicht erfunden.
+
+- Der Basisvergleich weist seine Datenabdeckung aus.
+- EV-Optimierung wird übersprungen, wenn die historischen EV-Statistiken zu lückenhaft sind.
+- Akku-Optimierung wird nur ausgeführt, wenn Hausverbrauch und PV-Erzeugung mindestens 95 % der verwendeten Netzbezugsintervalle abdecken.
+
+In diesem Fall bleibt der normale Tarifvergleich weiterhin verfügbar.
 
 ## Datenschutz
 
@@ -161,12 +254,15 @@ Der persönliche Stromverbrauch bleibt vollständig in Home Assistant. Extern wi
 
 Keine Telemetrie.
 
-## Einschränkungen v0.1.0
+## Einschränkungen v0.2.0
 
-- zunächst nur Deutschland / DE-LU
-- Genauigkeit hängt von der historischen Recorder-Auflösung ab
-- individuelle Tarifregeln wie Preisdeckel oder eine abweichende Behandlung negativer Preise sind noch nicht abgebildet
-- die Integration analysiert ausschließlich; sie steuert keinen Akku und kein E-Auto
+- derzeit nur Deutschland / DE-LU
+- Genauigkeit hängt von der historischen Recorder-Auflösung und Sensorqualität ab
+- die EV-Simulation verwendet ein konfigurierbares tägliches Ladefenster; historische Plug-in-Zustände werden noch nicht ausgewertet
+- für die Akku-Simulation muss der Hausverbrauch ein sinnvoller Verbraucherlast-Zähler sein; falsch berechnete Hausverbrauchssensoren verfälschen das Ergebnis
+- die Akkuoptimierung wird tageweise durchgeführt und setzt denselben Start-/End-SOC pro Tag voraus
+- individuelle Tarifregeln wie Preisdeckel oder besondere Behandlung negativer Preise sind noch nicht abgebildet
+- die Integration simuliert ausschließlich und steuert keine Geräte
 
 ## Lizenz
 

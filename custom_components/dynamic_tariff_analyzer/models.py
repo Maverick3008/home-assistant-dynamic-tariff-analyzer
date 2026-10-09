@@ -36,6 +36,48 @@ class BucketResult:
 
 
 @dataclass(slots=True)
+class OptimizationSummary:
+    """Summary of historical flexible-load optimization."""
+
+    mode: str = "disabled"
+    optimized_dynamic_cost_eur: float | None = None
+    optimized_grid_import_kwh: float | None = None
+    model_baseline_dynamic_cost_eur: float | None = None
+    model_ev_optimized_cost_eur: float | None = None
+    ev_shifted_kwh: float = 0.0
+    ev_savings_eur: float = 0.0
+    battery_savings_eur: float = 0.0
+    optimized_savings_vs_current_eur: float = 0.0
+    optimized_savings_vs_current_percent: float | None = None
+    battery_grid_charge_kwh: float = 0.0
+    battery_pv_charge_kwh: float = 0.0
+    battery_discharge_kwh: float = 0.0
+    battery_wear_cost_eur: float = 0.0
+    battery_equivalent_cycles: float = 0.0
+    notes: list[str] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "mode": self.mode,
+            "optimized_dynamic_cost_eur": None if self.optimized_dynamic_cost_eur is None else round(self.optimized_dynamic_cost_eur, 2),
+            "optimized_grid_import_kwh": None if self.optimized_grid_import_kwh is None else round(self.optimized_grid_import_kwh, 3),
+            "model_baseline_dynamic_cost_eur": None if self.model_baseline_dynamic_cost_eur is None else round(self.model_baseline_dynamic_cost_eur, 2),
+            "model_ev_optimized_cost_eur": None if self.model_ev_optimized_cost_eur is None else round(self.model_ev_optimized_cost_eur, 2),
+            "ev_shifted_kwh": round(self.ev_shifted_kwh, 3),
+            "ev_savings_eur": round(self.ev_savings_eur, 2),
+            "battery_savings_eur": round(self.battery_savings_eur, 2),
+            "optimized_savings_vs_current_eur": round(self.optimized_savings_vs_current_eur, 2),
+            "optimized_savings_vs_current_percent": None if self.optimized_savings_vs_current_percent is None else round(self.optimized_savings_vs_current_percent, 2),
+            "battery_grid_charge_kwh": round(self.battery_grid_charge_kwh, 3),
+            "battery_pv_charge_kwh": round(self.battery_pv_charge_kwh, 3),
+            "battery_discharge_kwh": round(self.battery_discharge_kwh, 3),
+            "battery_wear_cost_eur": round(self.battery_wear_cost_eur, 2),
+            "battery_equivalent_cycles": round(self.battery_equivalent_cycles, 2),
+            "notes": list(self.notes),
+        }
+
+
+@dataclass(slots=True)
 class AnalysisResult:
     requested_start: datetime
     requested_end: datetime
@@ -65,6 +107,7 @@ class AnalysisResult:
     monthly: dict[str, dict[str, Any]] = field(default_factory=dict)
     seasonal: dict[str, dict[str, Any]] = field(default_factory=dict)
     time_bands: dict[str, dict[str, Any]] = field(default_factory=dict)
+    optimization: OptimizationSummary = field(default_factory=OptimizationSummary)
 
     def compact_dict(self) -> dict[str, Any]:
         return {
@@ -83,4 +126,5 @@ class AnalysisResult:
             "monthly": self.monthly,
             "seasonal": self.seasonal,
             "time_bands": self.time_bands,
+            "optimization": self.optimization.as_dict(),
         }

@@ -1,228 +1,154 @@
 # Dynamic Tariff Analyzer for Home Assistant
 
-[![HACS validation](https://github.com/Maverick3008/home-assistant-dynamic-tariff-analyzer/actions/workflows/validate.yml/badge.svg)](https://github.com/Maverick3008/home-assistant-dynamic-tariff-analyzer/actions/workflows/validate.yml)
+A standalone Home Assistant custom integration that compares historical electricity costs under your current tariff and a dynamic tariff, with optional historical optimization of flexible loads such as an EV and a home battery.
 
-A standalone Home Assistant custom integration that answers one question with your real historical data:
+It is a real Home Assistant integration under `custom_components/dynamic_tariff_analyzer` — **not a helper, not a YAML package, and not connected to any other project**.
 
-> **What would my actual electricity consumption have cost on a dynamic tariff?**
+## Three scenarios
 
-Dynamic Tariff Analyzer reads historical grid-import statistics from Home Assistant Recorder, downloads historical German day-ahead prices from SMARD (Bundesnetzagentur), aligns both series by timestamp, and compares the result with your current tariff.
+The analyzer calculates:
 
-This is a real Home Assistant integration. It is **not a helper**, does not require YAML, and is fully standalone.
+1. **Current tariff** — cost of the measured historical grid import.
+2. **Dynamic, unchanged** — the exact same grid import matched to the historical dynamic price of each interval.
+3. **Dynamic, optimized** — historical cost after shifting configured flexible loads to cheaper intervals.
 
-## Core principle
+The unchanged scenario remains the reference, while the optimized scenario estimates the value of flexibility.
 
-The integration never multiplies annual consumption by one average spot price. Every consumption interval is matched against the market price for the same time interval.
+## Interval-accurate calculation
 
-Example:
+The analyzer never calculates `annual kWh × average market price`. Every consumption interval is matched to the corresponding historical market-price interval.
 
-| Time | Consumption | Dynamic retail price | Cost |
-|---|---:|---:|---:|
-| 01:00 | 1.0 kWh | €0.20/kWh | €0.20 |
-| 12:00 | 1.0 kWh | €0.10/kWh | €0.10 |
-| 19:00 | 1.0 kWh | €0.50/kWh | €0.50 |
+## EV optimization
 
-Dynamic cost = **€0.80**, not 3 kWh multiplied by an unweighted daily average.
+Optionally select a cumulative wallbox/vehicle energy meter and configure:
+
+- maximum charging power
+- earliest charging time
+- latest charging time
+
+Historical charging sessions keep the same energy demand but are allocated to the cheapest available intervals inside the configured charging window. Maximum charging power is respected.
+
+In the grid-only EV scenario, only EV energy actually visible in historical grid import is shifted, preventing PV- or battery-supplied charging from being subtracted twice.
+
+## Battery optimization
+
+Accurate battery optimization requires more than historical grid import, because grid import already contains the effect of the historical battery strategy.
+
+The full battery backtest therefore requires:
+
+- whole-home consumption energy (consumer load, excluding battery charging as ordinary load)
+- PV generation energy
+
+The analyzer reconstructs net demand without the historical battery, then runs a day-ahead cost optimization with:
+
+- battery capacity
+- min/max SOC
+- daily start/end SOC
+- charge/discharge power limits
+- charge/discharge efficiency
+- optional battery degradation cost
+- optional grid charging
+- optional feed-in opportunity value
+- historical dynamic prices
+- PV generation
+- household demand
+- optionally optimized EV charging
+
+The simulated battery must return to the configured start SOC at the end of every local day, preventing artificial savings from free initial energy.
+
+The model does not intentionally discharge the battery for grid-export arbitrage.
 
 ## Features
 
-- Home Assistant Config Flow; no YAML configuration
-- historical periods: 7, 30, 90, 180 or 365 days
-- current calendar year and previous calendar year
-- custom start/end date
-- flat current tariff or configurable day/night tariff
-- monthly base fees for both tariffs
+- full GUI configuration
+- 7 / 30 / 90 / 180 / 365 days
+- current / previous calendar year
+- custom period
+- flat or day/night reference tariff
+- prorated base fees
 - historical DE/LU day-ahead prices from SMARD
-- configurable dynamic tariff formula:
-  - market price multiplier
-  - variable taxes/levies/grid costs
-  - provider markup
-  - monthly base fee
-- negative wholesale prices are preserved
-- consumption-weighted average prices
-- data coverage calculation; missing price periods are never invented
-- monthly comparison
-- seasonal comparison including November-February winter result
-- time-of-day consumption analysis
-- suitability indicator based on the actual historical outcome
-- local cache for historical market prices
+- negative market prices preserved
+- monthly, seasonal and time-band analysis
+- weighted average prices and data coverage
+- optional EV shifting backtest
+- optional battery dispatch backtest
+- separate EV and battery savings
+- simulated equivalent battery cycles
+- local price cache
 - diagnostics
-- German and English UI
+- English and German UI
 
-## Data resolution
+## Resolution
 
-Home Assistant Recorder provides long-term energy statistics at hourly resolution. Recent short-term statistics may also be available in 5-minute periods.
+With `Auto`, the analyzer first tries 5-minute Recorder statistics and only uses them when at least 95% of the requested range is covered. Otherwise it falls back to hourly long-term statistics.
 
-With **Auto** resolution the integration first tries 5-minute consumption data. It only uses that resolution when at least 95% of the requested period is available; otherwise it automatically falls back to hourly long-term statistics.
+- 5-minute consumption → quarter-hour market prices
+- hourly consumption → hourly market prices
 
-- 5-minute consumption → SMARD quarter-hour prices
-- hourly consumption → SMARD hourly prices
+Optional energy meters are loaded at the same resolution as grid import.
 
-This avoids pretending that a year-old consumption history has quarter-hour accuracy when Home Assistant only retained hourly long-term statistics.
+## HACS installation
 
-## Requirements
+Add this repository as a custom HACS repository of type **Integration**:
 
-The selected grid-import sensor should normally be an energy sensor with:
+`https://github.com/Maverick3008/home-assistant-dynamic-tariff-analyzer`
 
-- unit `kWh`
-- `device_class: energy`
-- `state_class: total_increasing` or another statistic-compatible total state class
-- Recorder statistics enabled
+Then download **Dynamic Tariff Analyzer**, restart Home Assistant and add it under **Settings → Devices & services → Add integration**.
 
-The entity ID is used as the Recorder statistic ID.
+No YAML configuration is required.
 
-## Installation with HACS
+## Main entities
 
-1. Open **HACS → Integrations**.
-2. Open the menu and choose **Custom repositories**.
-3. Add:
-
-   `https://github.com/Maverick3008/home-assistant-dynamic-tariff-analyzer`
-
-4. Select category **Integration**.
-5. Install **Dynamic Tariff Analyzer**.
-6. Restart Home Assistant.
-7. Open **Settings → Devices & services → Add integration**.
-8. Search for **Dynamic Tariff Analyzer**.
-
-## Setup
-
-### 1. Historical electricity data
-
-Choose the Home Assistant sensor that represents cumulative grid import in kWh.
-
-Choose the analysis period and Recorder resolution.
-
-### 2. Current tariff
-
-Choose either:
-
-- flat energy price, or
-- day/night tariff
-
-For day/night tariffs, configure day price, night price and the night time window.
-
-A monthly base fee can be included.
-
-### 3. Dynamic tariff
-
-Version 0.1.0 supports the German DE/LU market with SMARD data.
-
-Dynamic retail price is calculated as:
-
-```text
-market price × multiplier
-+ variable taxes / levies / grid costs
-+ provider markup
-= dynamic retail energy price
-```
-
-The integration does **not** clip a negative wholesale price to zero.
-
-Enter the fixed monthly fee separately.
-
-### 4. Custom period
-
-If `Custom period` is selected, choose start and end dates.
-
-## Created entities
-
-### Cost and savings
+Base comparison:
 
 - Current tariff cost
 - Dynamic tariff cost
 - Dynamic tariff savings
-- Dynamic tariff savings percentage
-- Winter savings
-
-### Consumption and data quality
-
+- Dynamic tariff savings percent
 - Analyzed grid import
 - Data coverage
-- Calculation resolution
-
-### Effective prices
-
-- Effective current tariff price
-- Effective dynamic tariff price
+- Effective current/dynamic prices
 - Consumption-weighted market price
-
-### Assessment
-
+- Winter savings
 - Dynamic tariff suitability
 
-The **Dynamic tariff savings** sensor also exposes compact attributes for monthly results, seasonal results, time bands, missing interval count and wholesale-price statistics.
+Optimization:
 
-### Buttons
+- Optimized dynamic cost
+- Optimized dynamic savings
+- Optimized dynamic savings percent
+- EV shifting savings
+- Additional battery savings
+- Optimized EV charging energy
+- Optimized grid import
+- Simulated battery full cycles
+- Optimization mode
 
-- Recalculate analysis
-- Refresh historical prices
+The optimized-cost sensor exposes additional attributes for grid/PV battery charging, discharge, degradation cost, model baselines and data-quality notes.
 
-## Monthly and seasonal result
+## Data quality
 
-Monthly data includes:
+Missing data is never invented.
 
-- analyzed energy
-- current-tariff cost
-- dynamic-tariff cost
-- savings in EUR
-- savings in percent
+- The base comparison exposes its coverage.
+- EV optimization is skipped when EV statistics are too incomplete.
+- Battery optimization only runs when home-consumption and PV statistics cover at least 95% of the grid-import intervals.
 
-Seasons:
-
-- Winter: November-February
-- Spring: March-May
-- Summer: June-August
-- Autumn: September-October
-
-This makes it possible to answer the specific question: **Would a dynamic tariff also have been cheaper for me during winter?**
-
-## Time-of-day analysis
-
-Consumption is grouped into:
-
-- 00:00-06:00
-- 06:00-10:00
-- 10:00-16:00
-- 16:00-21:00
-- 21:00-24:00
-
-Each bucket includes consumption, consumption share and dynamic costs. This gives an indication whether the household already has a dynamic-tariff-friendly load profile without any active automation.
-
-## Data coverage
-
-If price data or Recorder statistics are missing, the integration does not fabricate values. The Data Coverage sensor shows how much of the requested time span was successfully matched.
-
-The monthly base fee is prorated only across evaluated intervals, so missing historical data does not silently create a misleading full-period variable-cost comparison.
-
-## SMARD
-
-The German provider uses the public SMARD data service operated by Bundesnetzagentur. Filter `4169` is used for the Germany/Luxembourg wholesale market price. SMARD returns market prices in EUR/MWh; the integration converts them to EUR/kWh.
-
-No API key is required.
+The normal tariff comparison remains available if an optional optimization cannot be calculated.
 
 ## Privacy
 
-Consumption data remains inside Home Assistant. Only public electricity-market data is downloaded from SMARD. Your household consumption is never uploaded to SMARD or any other service.
+Personal energy data remains local in Home Assistant. Only public historical market prices are fetched from SMARD. No consumption data or telemetry is transmitted.
 
-No telemetry is included.
+## Limitations in v0.2.0
 
-## Known limitations in v0.1.0
-
-- only Germany / DE-LU is implemented as a market-price provider
-- historical result accuracy cannot exceed the resolution retained by Home Assistant Recorder
-- tariff-specific rules such as caps/floors on negative prices are not yet modeled
-- taxes and grid fees must currently be entered as one configurable variable-cost component
-- the integration analyzes history; it does not control a battery, EV charger or household loads
-
-## Development
-
-The repository includes pure calculation tests plus GitHub validation workflows for HACS and Hassfest.
-
-```bash
-pytest -q
-python -m compileall custom_components/dynamic_tariff_analyzer
-```
+- Germany / DE-LU only
+- accuracy depends on Recorder resolution and sensor quality
+- EV optimization currently uses a configured daily charging window rather than historical plug-in state
+- the home-consumption sensor used for battery simulation must represent actual consumer load correctly
+- battery optimization is performed per local day with the same configured start/end SOC
+- tariff-specific price caps or special negative-price rules are not modeled yet
+- analysis only; no device control
 
 ## License
 

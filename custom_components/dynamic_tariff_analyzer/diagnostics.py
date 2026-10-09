@@ -23,5 +23,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "resolution": result.resolution,
         "last_price_update": coordinator.store_data.get("last_price_update"),
         "last_analysis": coordinator.store_data.get("last_analysis"),
+        "optimization": result.optimization.as_dict(),
+        "ev_enabled": coordinator.config.get("ev_enabled", False),
+        "battery_enabled": coordinator.config.get("battery_enabled", False),
         "last_error": coordinator.last_error,
     }

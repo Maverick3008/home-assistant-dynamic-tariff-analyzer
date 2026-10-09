@@ -12,7 +12,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .calculator import analyze
 from .const import *
-from .models import AnalysisResult, MarketPriceInterval
+from .models import AnalysisResult, ConsumptionInterval, MarketPriceInterval, OptimizationSummary
+from .optimizer import BatterySettings, optimize_ev_and_battery, optimize_ev_on_grid
 from .period import resolve_period
 from .price_providers import SmardPriceProvider
 from .statistics import async_load_consumption
@@ -37,8 +38,15 @@ def _as_time(value: Any, default: str) -> time:
         return time.fromisoformat(default)
 
 
+def _series_coverage(reference: list[ConsumptionInterval], other: list[ConsumptionInterval]) -> float:
+    if not reference:
+        return 0.0
+    available = {item.start for item in other}
+    return sum(1 for item in reference if item.start in available) / len(reference)
+
+
 class DynamicTariffAnalyzerCoordinator(DataUpdateCoordinator[AnalysisResult]):
-    """Load historical data and calculate the tariff comparison."""
+    """Load historical data and calculate tariff and flexibility comparisons."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.entry = entry
@@ -103,8 +111,6 @@ class DynamicTariffAnalyzerCoordinator(DataUpdateCoordinator[AnalysisResult]):
 
     async def _async_prices(self, start: datetime, end: datetime, price_resolution: str) -> list[MarketPriceInterval]:
         cached = self._cached_prices(start, end, price_resolution)
-        # Cache is considered sufficient if it nearly spans the request. Missing individual
-        # hours are intentionally kept visible as incomplete coverage by the calculator.
         if cached and cached[0].start <= start + timedelta(hours=1) and cached[-1].end >= end - timedelta(hours=2):
             return cached
 
@@ -115,13 +121,153 @@ class DynamicTariffAnalyzerCoordinator(DataUpdateCoordinator[AnalysisResult]):
         fresh = await provider.async_prices(fetch_start, end, price_resolution)
         merged: dict[int, float] = {int(p.start.timestamp()): p.eur_per_kwh for p in cached}
         merged.update({int(p.start.timestamp()): p.eur_per_kwh for p in fresh})
-        # Keep at most roughly two years of prices.
         cutoff = int((datetime.now(timezone.utc) - timedelta(days=740)).timestamp())
         self.store_data[f"prices_{price_resolution}"] = {str(k): v for k, v in merged.items() if k >= cutoff}
         self.last_price_update = datetime.now(timezone.utc).isoformat()
         self.store_data["last_price_update"] = self.last_price_update
         await self.store.async_save(self.store_data)
         return self._cached_prices(start, end, price_resolution)
+
+    async def _load_optional_energy(
+        self,
+        entity_id: str | None,
+        start: datetime,
+        end: datetime,
+        resolution: str,
+    ) -> list[ConsumptionInterval]:
+        if not entity_id:
+            return []
+        data, _ = await async_load_consumption(self.hass, entity_id, start, end, resolution)
+        return data
+
+    async def _apply_optimization(
+        self,
+        result: AnalysisResult,
+        grid_import: list[ConsumptionInterval],
+        prices: list[MarketPriceInterval],
+        start: datetime,
+        end: datetime,
+        resolution: str,
+    ) -> None:
+        ev_enabled = bool(self.config.get(CONF_EV_ENABLED, DEFAULT_EV_ENABLED))
+        battery_enabled = bool(self.config.get(CONF_BATTERY_ENABLED, DEFAULT_BATTERY_ENABLED))
+        if not ev_enabled and not battery_enabled:
+            result.optimization = OptimizationSummary(mode="disabled")
+            return
+
+        dynamic_tariff = self._dynamic_tariff()
+        notes: list[str] = []
+        ev_energy: list[ConsumptionInterval] = []
+        ev_summary: OptimizationSummary | None = None
+
+        if ev_enabled:
+            ev_energy = await self._load_optional_energy(
+                self.config.get(CONF_EV_ENERGY_ENTITY), start, end, resolution
+            )
+            ev_coverage = _series_coverage(grid_import, ev_energy)
+            if not ev_energy or ev_coverage < 0.90:
+                notes.append(f"EV statistics incomplete ({ev_coverage * 100:.1f}% interval coverage); EV optimization skipped")
+                ev_energy = []
+            else:
+                _, ev_summary = optimize_ev_on_grid(
+                    grid_import=grid_import,
+                    ev_energy=ev_energy,
+                    prices=prices,
+                    dynamic_tariff=dynamic_tariff,
+                    timezone=self.hass.config.time_zone,
+                    window_start=_as_time(self.config.get(CONF_EV_WINDOW_START), DEFAULT_EV_WINDOW_START),
+                    window_end=_as_time(self.config.get(CONF_EV_WINDOW_END), DEFAULT_EV_WINDOW_END),
+                    max_charge_kw=_as_float(self.config.get(CONF_EV_MAX_CHARGE_KW), DEFAULT_EV_MAX_CHARGE_KW),
+                )
+                ev_summary.ev_savings_eur = result.dynamic_cost_eur - (ev_summary.optimized_dynamic_cost_eur or result.dynamic_cost_eur)
+
+        if not battery_enabled:
+            if ev_summary is None:
+                result.optimization = OptimizationSummary(mode="ev_unavailable", notes=notes)
+                return
+            ev_summary.notes.extend(notes)
+            ev_summary.optimized_savings_vs_current_eur = (
+                result.current_cost_eur - (ev_summary.optimized_dynamic_cost_eur or result.current_cost_eur)
+            )
+            if result.current_cost_eur:
+                ev_summary.optimized_savings_vs_current_percent = (
+                    ev_summary.optimized_savings_vs_current_eur / result.current_cost_eur * 100.0
+                )
+            result.optimization = ev_summary
+            return
+
+        house = await self._load_optional_energy(
+            self.config.get(CONF_HOUSE_ENERGY_ENTITY), start, end, resolution
+        )
+        pv = await self._load_optional_energy(self.config.get(CONF_PV_ENERGY_ENTITY), start, end, resolution)
+        house_coverage = _series_coverage(grid_import, house)
+        pv_coverage = _series_coverage(grid_import, pv)
+        if house_coverage < 0.95 or pv_coverage < 0.95:
+            notes.append(
+                "Battery optimization requires complete house-consumption and PV-energy statistics "
+                f"(house {house_coverage * 100:.1f}%, PV {pv_coverage * 100:.1f}%); battery optimization skipped"
+            )
+            if ev_summary is not None:
+                ev_summary.notes.extend(notes)
+                ev_summary.optimized_savings_vs_current_eur = (
+                    result.current_cost_eur - (ev_summary.optimized_dynamic_cost_eur or result.current_cost_eur)
+                )
+                if result.current_cost_eur:
+                    ev_summary.optimized_savings_vs_current_percent = (
+                        ev_summary.optimized_savings_vs_current_eur / result.current_cost_eur * 100.0
+                    )
+                result.optimization = ev_summary
+            else:
+                result.optimization = OptimizationSummary(mode="battery_unavailable", notes=notes)
+            return
+
+        battery_settings = BatterySettings(
+            capacity_kwh=_as_float(self.config.get(CONF_BATTERY_CAPACITY_KWH), DEFAULT_BATTERY_CAPACITY_KWH),
+            min_soc_percent=_as_float(self.config.get(CONF_BATTERY_MIN_SOC), DEFAULT_BATTERY_MIN_SOC),
+            max_soc_percent=_as_float(self.config.get(CONF_BATTERY_MAX_SOC), DEFAULT_BATTERY_MAX_SOC),
+            initial_soc_percent=_as_float(self.config.get(CONF_BATTERY_INITIAL_SOC), DEFAULT_BATTERY_INITIAL_SOC),
+            max_charge_kw=_as_float(self.config.get(CONF_BATTERY_MAX_CHARGE_KW), DEFAULT_BATTERY_MAX_CHARGE_KW),
+            max_discharge_kw=_as_float(
+                self.config.get(CONF_BATTERY_MAX_DISCHARGE_KW), DEFAULT_BATTERY_MAX_DISCHARGE_KW
+            ),
+            charge_efficiency=_as_float(
+                self.config.get(CONF_BATTERY_CHARGE_EFFICIENCY), DEFAULT_BATTERY_CHARGE_EFFICIENCY
+            ),
+            discharge_efficiency=_as_float(
+                self.config.get(CONF_BATTERY_DISCHARGE_EFFICIENCY), DEFAULT_BATTERY_DISCHARGE_EFFICIENCY
+            ),
+            degradation_eur_per_kwh=_as_float(
+                self.config.get(CONF_BATTERY_DEGRADATION_COST), DEFAULT_BATTERY_DEGRADATION_COST
+            ),
+            allow_grid_charge=bool(
+                self.config.get(CONF_BATTERY_ALLOW_GRID_CHARGE, DEFAULT_BATTERY_ALLOW_GRID_CHARGE)
+            ),
+            feed_in_opportunity_eur_per_kwh=_as_float(
+                self.config.get(CONF_FEED_IN_OPPORTUNITY_PRICE), DEFAULT_FEED_IN_OPPORTUNITY_PRICE
+            ),
+        )
+        _, summary = optimize_ev_and_battery(
+            reference_intervals=grid_import,
+            house_consumption=house,
+            pv_generation=pv,
+            ev_energy=ev_energy if ev_enabled and ev_energy else None,
+            prices=prices,
+            dynamic_tariff=dynamic_tariff,
+            timezone=self.hass.config.time_zone,
+            ev_window_start=_as_time(self.config.get(CONF_EV_WINDOW_START), DEFAULT_EV_WINDOW_START),
+            ev_window_end=_as_time(self.config.get(CONF_EV_WINDOW_END), DEFAULT_EV_WINDOW_END),
+            ev_max_charge_kw=_as_float(self.config.get(CONF_EV_MAX_CHARGE_KW), DEFAULT_EV_MAX_CHARGE_KW),
+            battery=battery_settings,
+        )
+        summary.notes.extend(notes)
+        summary.optimized_savings_vs_current_eur = (
+            result.current_cost_eur - (summary.optimized_dynamic_cost_eur or result.current_cost_eur)
+        )
+        if result.current_cost_eur:
+            summary.optimized_savings_vs_current_percent = (
+                summary.optimized_savings_vs_current_eur / result.current_cost_eur * 100.0
+            )
+        result.optimization = summary
 
     async def _async_update_data(self) -> AnalysisResult:
         try:
@@ -150,6 +296,7 @@ class DynamicTariffAnalyzerCoordinator(DataUpdateCoordinator[AnalysisResult]):
                 timezone=self.hass.config.time_zone,
                 resolution=resolution,
             )
+            await self._apply_optimization(result, consumption, prices, start, end, resolution)
             self.last_analysis = datetime.now(timezone.utc).isoformat()
             self.last_error = None
             self.store_data["last_analysis"] = self.last_analysis

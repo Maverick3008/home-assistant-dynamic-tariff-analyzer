@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 from .coordinator import DynamicTariffAnalyzerCoordinator
 
 
@@ -18,5 +18,5 @@ class DynamicTariffAnalyzerEntity(CoordinatorEntity[DynamicTariffAnalyzerCoordin
             "name": coordinator.entry.title,
             "manufacturer": "Dynamic Tariff Analyzer",
             "model": "Historical tariff comparison",
-            "sw_version": "0.1.0",
+            "sw_version": VERSION,
         }

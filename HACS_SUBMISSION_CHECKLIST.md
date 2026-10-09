@@ -6,7 +6,7 @@ Before adding the URL to HACS, configure these repository settings on GitHub:
 
 - Repository name: `home-assistant-dynamic-tariff-analyzer`
 - Visibility: Public
-- Description: `Home Assistant integration that compares historical electricity costs with a dynamic tariff using real consumption and market prices.`
+- Description: `Home Assistant integration for backtesting dynamic electricity tariffs with historical consumption, EV charging and battery optimization.`
 - Issues: Enabled
 - Suggested topics:
   - `home-assistant`
@@ -35,4 +35,4 @@ The repository contains:
 - HACS validation GitHub Action
 - Hassfest GitHub Action
 
-GitHub Releases are optional for HACS. A small workflow is included so pushing a tag such as `v0.1.0` creates a release automatically.
+GitHub Releases are optional for HACS. A small workflow is included so pushing a tag such as `v0.2.0` creates a release automatically.

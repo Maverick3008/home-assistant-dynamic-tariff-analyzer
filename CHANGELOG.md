@@ -1,13 +1,23 @@
 # Changelog
 
-## 0.1.0 - 2026-10-09
+## 0.2.0
+
+- Add optional historical EV charging optimization.
+- Detect historical EV charging sessions and move the same energy to the cheapest configured charging slots.
+- Respect EV charging-window and maximum-power constraints.
+- Add optional full home-battery backtest based on household consumption and PV generation statistics.
+- Add day-ahead battery dispatch optimizer with SOC, power, efficiency, degradation and feed-in opportunity constraints.
+- Require the simulated battery to return to its configured daily start SOC to avoid free initial-energy bias.
+- Add optimized dynamic cost, optimized savings, EV savings, battery savings, optimized grid import and equivalent-cycle sensors.
+- Add explicit data-quality safeguards for optional EV, household-load and PV statistics.
+- Expand diagnostics, translations and documentation for flexible-load simulation.
+- Add five optimizer tests; full calculation test suite now contains 18 tests.
+
+## 0.1.0
 
 - Initial release.
-- Historical Home Assistant Recorder energy-statistics analysis.
-- SMARD DE/LU historical wholesale prices.
+- Historical grid-import comparison between current and dynamic tariffs.
+- SMARD DE/LU historical market prices.
 - Flat and day/night reference tariffs.
-- Dynamic retail-price formula and monthly base fees.
-- Monthly, seasonal, winter and time-of-day analysis.
-- Coverage, weighted average prices and tariff-suitability sensors.
-- German and English translations.
-- HACS and Hassfest validation workflows.
+- Monthly, seasonal and time-band analysis.
+- Data coverage, weighted prices and diagnostics.

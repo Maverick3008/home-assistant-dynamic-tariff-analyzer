@@ -31,6 +31,15 @@ DESCRIPTIONS = (
     AnalyzerSensorDescription(key="dynamic_average", translation_key="dynamic_average", native_unit_of_measurement="€/kWh", value_fn=lambda r: None if r.dynamic_avg_eur_kwh is None else round(r.dynamic_avg_eur_kwh, 4)),
     AnalyzerSensorDescription(key="market_average", translation_key="market_average", native_unit_of_measurement="€/kWh", value_fn=lambda r: None if r.market_avg_eur_kwh is None else round(r.market_avg_eur_kwh, 4)),
     AnalyzerSensorDescription(key="winter_savings", translation_key="winter_savings", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.seasonal.get("winter", {}).get("current_cost_eur", 0) - r.seasonal.get("winter", {}).get("dynamic_cost_eur", 0), 2)),
+    AnalyzerSensorDescription(key="optimized_dynamic_cost", translation_key="optimized_dynamic_cost", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: None if r.optimization.optimized_dynamic_cost_eur is None else round(r.optimization.optimized_dynamic_cost_eur, 2)),
+    AnalyzerSensorDescription(key="optimized_savings", translation_key="optimized_savings", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.optimization.optimized_savings_vs_current_eur, 2)),
+    AnalyzerSensorDescription(key="optimized_savings_percent", translation_key="optimized_savings_percent", native_unit_of_measurement="%", value_fn=lambda r: None if r.optimization.optimized_savings_vs_current_percent is None else round(r.optimization.optimized_savings_vs_current_percent, 2)),
+    AnalyzerSensorDescription(key="ev_savings", translation_key="ev_savings", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.optimization.ev_savings_eur, 2)),
+    AnalyzerSensorDescription(key="battery_savings", translation_key="battery_savings", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.optimization.battery_savings_eur, 2)),
+    AnalyzerSensorDescription(key="shifted_ev_energy", translation_key="shifted_ev_energy", native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY, value_fn=lambda r: round(r.optimization.ev_shifted_kwh, 3)),
+    AnalyzerSensorDescription(key="optimized_grid_import", translation_key="optimized_grid_import", native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY, value_fn=lambda r: None if r.optimization.optimized_grid_import_kwh is None else round(r.optimization.optimized_grid_import_kwh, 3)),
+    AnalyzerSensorDescription(key="battery_cycles", translation_key="battery_cycles", value_fn=lambda r: round(r.optimization.battery_equivalent_cycles, 2)),
+    AnalyzerSensorDescription(key="optimization_mode", translation_key="optimization_mode", value_fn=lambda r: r.optimization.mode),
     AnalyzerSensorDescription(key="suitability", translation_key="suitability", value_fn=lambda r: r.suitability),
     AnalyzerSensorDescription(key="resolution", translation_key="resolution", value_fn=lambda r: r.resolution),
 )
@@ -63,6 +72,8 @@ class DynamicTariffAnalyzerSensor(DynamicTariffAnalyzerEntity, SensorEntity):
                 "current_cost_eur": winter.get("current_cost_eur"),
                 "dynamic_cost_eur": winter.get("dynamic_cost_eur"),
             }
+        if self.entity_description.key == "optimized_dynamic_cost":
+            return result.optimization.as_dict()
         if self.entity_description.key == "savings":
             return {
                 "monthly": result.monthly,
