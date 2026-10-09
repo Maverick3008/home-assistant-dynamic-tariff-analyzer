@@ -1,0 +1,173 @@
+{
+  "title": "Dynamic Tariff Analyzer",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Historical electricity data",
+        "description": "Select the grid-import energy sensor and the period to analyze. Long-term recorder statistics are used where available.",
+        "data": {
+          "energy_entity": "Grid import energy sensor",
+          "period": "Analysis period",
+          "resolution": "Recorder resolution"
+        }
+      },
+      "current_type": {
+        "title": "Current tariff type",
+        "data": {
+          "current_tariff_type": "Tariff type"
+        }
+      },
+      "current_tariff": {
+        "title": "Current tariff",
+        "description": "Enter gross end-customer prices in EUR/kWh and the monthly base fee.",
+        "data": {
+          "current_price": "Flat energy price",
+          "current_day_price": "Day price",
+          "current_night_price": "Night price",
+          "night_start": "Night period starts",
+          "night_end": "Night period ends",
+          "current_base_fee": "Monthly base fee"
+        }
+      },
+      "dynamic": {
+        "title": "Dynamic tariff",
+        "description": "The dynamic end-customer price is market price × multiplier + variable costs + provider markup. Negative market prices are not clipped.",
+        "data": {
+          "provider": "Historical price provider",
+          "market_area": "Market area",
+          "spot_multiplier": "Market-price multiplier",
+          "dynamic_variable_cost": "Variable taxes, levies and grid costs",
+          "dynamic_provider_markup": "Provider markup",
+          "dynamic_base_fee": "Monthly base fee"
+        }
+      },
+      "custom_period": {
+        "title": "Custom analysis period",
+        "data": {
+          "custom_start": "Start date",
+          "custom_end": "End date"
+        }
+      }
+    },
+    "error": {
+      "invalid_date_range": "The end date must not be before the start date."
+    },
+    "abort": {
+      "already_configured": "Dynamic Tariff Analyzer is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Dynamic Tariff Analyzer",
+        "description": "Change the data source, analysis period and tariff parameters. The entry reloads after saving.",
+        "data": {
+          "energy_entity": "Grid import energy sensor",
+          "period": "Analysis period",
+          "resolution": "Recorder resolution",
+          "current_tariff_type": "Current tariff type",
+          "current_price": "Flat energy price",
+          "current_day_price": "Day price",
+          "current_night_price": "Night price",
+          "night_start": "Night period starts",
+          "night_end": "Night period ends",
+          "current_base_fee": "Current tariff monthly base fee",
+          "spot_multiplier": "Market-price multiplier",
+          "dynamic_variable_cost": "Dynamic tariff variable costs",
+          "dynamic_provider_markup": "Dynamic tariff provider markup",
+          "dynamic_base_fee": "Dynamic tariff monthly base fee",
+          "custom_start": "Custom start date",
+          "custom_end": "Custom end date"
+        }
+      }
+    }
+  },
+  "selector": {
+    "period": {
+      "options": {
+        "last_7_days": "Last 7 days",
+        "last_30_days": "Last 30 days",
+        "last_90_days": "Last 90 days",
+        "last_180_days": "Last 180 days",
+        "last_365_days": "Last 365 days",
+        "current_year": "Current calendar year",
+        "previous_year": "Previous calendar year",
+        "custom": "Custom period"
+      }
+    },
+    "resolution": {
+      "options": {
+        "auto": "Automatic",
+        "hour": "Hourly",
+        "5minute": "5 minutes"
+      }
+    },
+    "current_tariff_type": {
+      "options": {
+        "flat": "Flat rate",
+        "day_night": "Day / night tariff"
+      }
+    },
+    "provider": {
+      "options": {
+        "smard": "SMARD / Bundesnetzagentur"
+      }
+    },
+    "market_area": {
+      "options": {
+        "DE-LU": "Germany / Luxembourg (DE-LU)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_cost": {
+        "name": "Current tariff cost"
+      },
+      "dynamic_cost": {
+        "name": "Dynamic tariff cost"
+      },
+      "savings": {
+        "name": "Dynamic tariff savings"
+      },
+      "savings_percent": {
+        "name": "Dynamic tariff savings percentage"
+      },
+      "analyzed_energy": {
+        "name": "Analyzed grid import"
+      },
+      "coverage": {
+        "name": "Data coverage"
+      },
+      "current_average": {
+        "name": "Effective current tariff price"
+      },
+      "dynamic_average": {
+        "name": "Effective dynamic tariff price"
+      },
+      "market_average": {
+        "name": "Consumption-weighted market price"
+      },
+      "winter_savings": {
+        "name": "Winter savings"
+      },
+      "suitability": {
+        "name": "Dynamic tariff suitability"
+      },
+      "resolution": {
+        "name": "Calculation resolution"
+      },
+      "analyzed_days": {
+        "name": "Analyzed days"
+      }
+    },
+    "button": {
+      "recalculate": {
+        "name": "Recalculate analysis"
+      },
+      "refresh_prices": {
+        "name": "Refresh historical prices"
+      }
+    }
+  }
+}

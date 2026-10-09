@@ -1,0 +1,18 @@
+{
+  "domain": "dynamic_tariff_analyzer",
+  "name": "Dynamic Tariff Analyzer",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/Maverick3008/home-assistant-dynamic-tariff-analyzer",
+  "issue_tracker": "https://github.com/Maverick3008/home-assistant-dynamic-tariff-analyzer/issues",
+  "codeowners": [
+    "@Maverick3008"
+  ],
+  "dependencies": [
+    "recorder"
+  ],
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "single_config_entry": true
+}

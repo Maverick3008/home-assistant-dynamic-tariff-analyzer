@@ -1,0 +1,16 @@
+{
+  "entity": {
+    "sensor": {
+      "current_cost": {"default": "mdi:cash"},
+      "dynamic_cost": {"default": "mdi:cash-clock"},
+      "savings": {"default": "mdi:piggy-bank"},
+      "analyzed_energy": {"default": "mdi:transmission-tower-import"},
+      "coverage": {"default": "mdi:chart-donut"},
+      "suitability": {"default": "mdi:chart-bell-curve-cumulative"}
+    },
+    "button": {
+      "recalculate": {"default": "mdi:calculator"},
+      "refresh_prices": {"default": "mdi:download"}
+    }
+  }
+}

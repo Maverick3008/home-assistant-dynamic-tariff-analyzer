@@ -1,0 +1,173 @@
+{
+  "title": "Dynamic Tariff Analyzer",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Historische Stromdaten",
+        "description": "Wähle den Netzbezugs-Energiesensor und den Analysezeitraum. Soweit vorhanden werden die Langzeitstatistiken des Recorders genutzt.",
+        "data": {
+          "energy_entity": "Netzbezugs-Energiesensor",
+          "period": "Analysezeitraum",
+          "resolution": "Recorder-Auflösung"
+        }
+      },
+      "current_type": {
+        "title": "Art des aktuellen Tarifs",
+        "data": {
+          "current_tariff_type": "Tarifart"
+        }
+      },
+      "current_tariff": {
+        "title": "Aktueller Tarif",
+        "description": "Brutto-Endkundenpreise in EUR/kWh sowie den monatlichen Grundpreis eintragen.",
+        "data": {
+          "current_price": "Einheitlicher Arbeitspreis",
+          "current_day_price": "Tagpreis",
+          "current_night_price": "Nachtpreis",
+          "night_start": "Nachtzeit beginnt",
+          "night_end": "Nachtzeit endet",
+          "current_base_fee": "Monatlicher Grundpreis"
+        }
+      },
+      "dynamic": {
+        "title": "Dynamischer Tarif",
+        "description": "Der dynamische Endkundenpreis ist Börsenpreis × Faktor + variable Kosten + Anbieteraufschlag. Negative Börsenpreise werden nicht bei 0 begrenzt.",
+        "data": {
+          "provider": "Historische Preisquelle",
+          "market_area": "Marktgebiet",
+          "spot_multiplier": "Börsenpreis-Faktor",
+          "dynamic_variable_cost": "Variable Steuern, Umlagen und Netzkosten",
+          "dynamic_provider_markup": "Anbieteraufschlag",
+          "dynamic_base_fee": "Monatlicher Grundpreis"
+        }
+      },
+      "custom_period": {
+        "title": "Benutzerdefinierter Zeitraum",
+        "data": {
+          "custom_start": "Startdatum",
+          "custom_end": "Enddatum"
+        }
+      }
+    },
+    "error": {
+      "invalid_date_range": "Das Enddatum darf nicht vor dem Startdatum liegen."
+    },
+    "abort": {
+      "already_configured": "Dynamic Tariff Analyzer ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dynamic Tariff Analyzer konfigurieren",
+        "description": "Datenquelle, Analysezeitraum und Tarifparameter ändern. Nach dem Speichern wird die Integration neu geladen.",
+        "data": {
+          "energy_entity": "Netzbezugs-Energiesensor",
+          "period": "Analysezeitraum",
+          "resolution": "Recorder-Auflösung",
+          "current_tariff_type": "Aktuelle Tarifart",
+          "current_price": "Einheitlicher Arbeitspreis",
+          "current_day_price": "Tagpreis",
+          "current_night_price": "Nachtpreis",
+          "night_start": "Nachtzeit beginnt",
+          "night_end": "Nachtzeit endet",
+          "current_base_fee": "Grundpreis aktueller Tarif",
+          "spot_multiplier": "Börsenpreis-Faktor",
+          "dynamic_variable_cost": "Variable Kosten dynamischer Tarif",
+          "dynamic_provider_markup": "Anbieteraufschlag dynamischer Tarif",
+          "dynamic_base_fee": "Grundpreis dynamischer Tarif",
+          "custom_start": "Benutzerdefiniertes Startdatum",
+          "custom_end": "Benutzerdefiniertes Enddatum"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_cost": {
+        "name": "Kosten aktueller Tarif"
+      },
+      "dynamic_cost": {
+        "name": "Kosten dynamischer Tarif"
+      },
+      "savings": {
+        "name": "Ersparnis dynamischer Tarif"
+      },
+      "savings_percent": {
+        "name": "Ersparnis dynamischer Tarif Prozent"
+      },
+      "analyzed_energy": {
+        "name": "Analysierter Netzbezug"
+      },
+      "coverage": {
+        "name": "Datenabdeckung"
+      },
+      "current_average": {
+        "name": "Effektiver Preis aktueller Tarif"
+      },
+      "dynamic_average": {
+        "name": "Effektiver Preis dynamischer Tarif"
+      },
+      "market_average": {
+        "name": "Verbrauchsgewichteter Börsenpreis"
+      },
+      "winter_savings": {
+        "name": "Ersparnis Winter"
+      },
+      "suitability": {
+        "name": "Eignung dynamischer Tarif"
+      },
+      "resolution": {
+        "name": "Berechnungsauflösung"
+      },
+      "analyzed_days": {
+        "name": "Ausgewertete Tage"
+      }
+    },
+    "button": {
+      "recalculate": {
+        "name": "Analyse neu berechnen"
+      },
+      "refresh_prices": {
+        "name": "Historische Preise aktualisieren"
+      }
+    }
+  },
+  "selector": {
+    "period": {
+      "options": {
+        "last_7_days": "Letzte 7 Tage",
+        "last_30_days": "Letzte 30 Tage",
+        "last_90_days": "Letzte 90 Tage",
+        "last_180_days": "Letzte 180 Tage",
+        "last_365_days": "Letzte 365 Tage",
+        "current_year": "Aktuelles Kalenderjahr",
+        "previous_year": "Vorheriges Kalenderjahr",
+        "custom": "Eigener Zeitraum"
+      }
+    },
+    "resolution": {
+      "options": {
+        "auto": "Automatisch",
+        "hour": "Stündlich",
+        "5minute": "5 Minuten"
+      }
+    },
+    "current_tariff_type": {
+      "options": {
+        "flat": "Einheitlicher Tarif",
+        "day_night": "Tag- / Nachttarif"
+      }
+    },
+    "provider": {
+      "options": {
+        "smard": "SMARD / Bundesnetzagentur"
+      }
+    },
+    "market_area": {
+      "options": {
+        "DE-LU": "Deutschland / Luxemburg (DE-LU)"
+      }
+    }
+  }
+}
