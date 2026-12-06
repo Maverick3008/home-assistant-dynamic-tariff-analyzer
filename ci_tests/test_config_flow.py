@@ -56,6 +56,8 @@ async def check_configuration():
         ({**battery, f.CONF_BATTERY_ENABLED: True, f.CONF_BATTERY_INITIAL_SOC: 95}, "battery_initial_soc"),
     ]:
         assert (await opt.async_step_init(values))["errors"]["base"] == code
+    valid = {**custom, f.CONF_CUSTOM_END: "2026-03-01"}
+    assert (await opt.async_step_init(valid))["data"] == valid
     assert (await opt.async_step_init(source))["data"] == source
     f._select(["flat"])
     f._number(0, 100, 1)
