@@ -140,6 +140,13 @@
           "battery_allow_grid_charge": "Allow grid charging"
         }
       }
+    },
+    "error": {
+      "invalid_date_range": "The end date must not be before the start date.",
+      "battery_soc_order": "Minimum SOC must be lower than maximum SOC.",
+      "battery_initial_soc": "Daily start SOC must be between minimum and maximum SOC.",
+      "battery_entities_required": "Home consumption and PV generation are required for battery optimization.",
+      "ev_entity_required": "An EV energy meter is required for EV optimization."
     }
   },
   "selector": {

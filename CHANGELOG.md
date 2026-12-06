@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Validate custom dates when editing options, translate option errors and reject invalid initial charge values. Preserve existing statistics and caches.
+
 ## 0.2.0
 
 - Add optional historical EV charging optimization.

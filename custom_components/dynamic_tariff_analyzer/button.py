@@ -11,7 +11,7 @@ from .entity import DynamicTariffAnalyzerEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
-    coordinator: DynamicTariffAnalyzerCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: DynamicTariffAnalyzerCoordinator = entry.runtime_data
     async_add_entities([
         RecalculateButton(coordinator),
         RefreshPricesButton(coordinator),

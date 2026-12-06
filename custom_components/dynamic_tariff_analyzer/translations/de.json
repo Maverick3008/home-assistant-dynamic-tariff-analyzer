@@ -140,6 +140,13 @@
           "battery_allow_grid_charge": "Netzladung erlauben"
         }
       }
+    },
+    "error": {
+      "invalid_date_range": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+      "battery_soc_order": "Minimaler SOC muss kleiner als maximaler SOC sein.",
+      "battery_initial_soc": "Der Tages-Start-SOC muss zwischen minimalem und maximalem SOC liegen.",
+      "battery_entities_required": "Für die Akku-Simulation müssen Hausverbrauch und PV-Erzeugung gewählt werden.",
+      "ev_entity_required": "Für die EV-Optimierung muss ein EV-Energiezähler gewählt werden."
     }
   },
   "entity": {

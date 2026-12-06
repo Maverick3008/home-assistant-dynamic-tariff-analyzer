@@ -18,10 +18,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
-      - run: python -m pip install "homeassistant==${{ matrix.ha }}" pytest
+      - run: python -m pip install "homeassistant==${{ matrix.ha }}" pytest pytest-cov
       - run: python -m pip check
       - run: python -m compileall -q custom_components
-      - run: python -m pytest -q ci_tests
+      - run: python -m pytest -q ci_tests --cov=custom_components.dynamic_tariff_analyzer.config_flow --cov-branch --cov-report=term-missing --cov-fail-under=100
       - run: python -m pytest -q tests
   release:
     needs: tests

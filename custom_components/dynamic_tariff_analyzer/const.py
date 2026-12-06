@@ -5,7 +5,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "dynamic_tariff_analyzer"
 NAME = "Dynamic Tariff Analyzer"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 
 CONF_ENERGY_ENTITY = "energy_entity"

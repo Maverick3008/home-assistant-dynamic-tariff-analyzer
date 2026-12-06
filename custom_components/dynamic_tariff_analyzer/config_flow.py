@@ -55,7 +55,7 @@ def _battery_errors(data: dict[str, Any]) -> dict[str, str]:
     initial = float(data.get(CONF_BATTERY_INITIAL_SOC, DEFAULT_BATTERY_INITIAL_SOC))
     if not minimum < maximum:
         return {"base": "battery_soc_order"}
-    if initial < minimum or initial > maximum:
+    if not minimum <= initial <= maximum:
         return {"base": "battery_initial_soc"}
     return {}
 
@@ -297,6 +297,11 @@ class DynamicTariffAnalyzerOptionsFlow(config_entries.OptionsFlow):
                     errors["base"] = "battery_entities_required"
             if user_input.get(CONF_EV_ENABLED) and not user_input.get(CONF_EV_ENERGY_ENTITY):
                 errors["base"] = "ev_entity_required"
+            if user_input.get(CONF_PERIOD) == PERIOD_CUSTOM:
+                start = user_input.get(CONF_CUSTOM_START)
+                end = user_input.get(CONF_CUSTOM_END)
+                if not start or not end or str(start) > str(end):
+                    errors["base"] = "invalid_date_range"
             if not errors:
                 return self.async_create_entry(title="", data=user_input)
 

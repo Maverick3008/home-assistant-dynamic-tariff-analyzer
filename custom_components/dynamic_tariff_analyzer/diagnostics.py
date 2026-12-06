@@ -8,7 +8,7 @@ from .const import DOMAIN, VERSION
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict:
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     result = coordinator.data
     return {
         "version": VERSION,
