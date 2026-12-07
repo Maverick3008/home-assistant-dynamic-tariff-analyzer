@@ -1,7 +1,7 @@
 """Tariff setup paths, custom dates and battery constraints."""
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 from custom_components.dynamic_tariff_analyzer import config_flow as f
 
 
@@ -17,9 +17,18 @@ async def check_configuration():
     flow._abort_if_unique_id_configured = Mock()
     source = {f.CONF_ENERGY_ENTITY: "sensor.energy"}
     assert (await flow.async_step_user())["step_id"] == "user"
-    assert (await flow.async_step_user(source))["step_id"] == "current_type"
-    flow.async_set_unique_id.assert_awaited_once_with(f.DOMAIN)
-    flow._abort_if_unique_id_configured.assert_called_once()
+    flow.hass = Mock()
+    with patch.object(f.SmardPriceProvider, "async_check_index", new_callable=AsyncMock) as check:
+        flow.hass.states.get.return_value = None
+        assert (await flow.async_step_user(source))["errors"][f.CONF_ENERGY_ENTITY] == "missing_source"
+        check.assert_not_called()
+        flow.hass.states.get.return_value = object()
+        check.side_effect = [TimeoutError(), False, True]
+        for _ in range(2):
+            assert (await flow.async_step_user(source))["errors"]["base"] == "cannot_connect"
+        assert (await flow.async_step_user(source))["step_id"] == "current_type"
+    flow.async_set_unique_id.assert_awaited_with(f.DOMAIN)
+    flow._abort_if_unique_id_configured.assert_called()
     for tariff in (f.TARIFF_FLAT, f.TARIFF_DAY_NIGHT):
         assert (await flow.async_step_current_type({f.CONF_CURRENT_TARIFF_TYPE: tariff}))["step_id"] == "current_tariff"
     assert (await flow.async_step_current_tariff({}))["step_id"] == "dynamic"
@@ -61,3 +70,22 @@ async def check_configuration():
     assert (await opt.async_step_init(source))["data"] == source
     f._select(["flat"])
     f._number(0, 100, 1)
+
+
+def test_price_index_resolutions():
+    from custom_components.dynamic_tariff_analyzer.price_providers import smard
+
+    async def check_index():
+        session = Mock()
+        response = Mock()
+        response.json = AsyncMock(side_effect=[{"timestamps": [1]}, {"timestamps": []}])
+        session.get.return_value = AsyncMock()
+        session.get.return_value.__aenter__.return_value = response
+        with patch.object(smard, "async_get_clientsession", return_value=session):
+            provider = smard.SmardPriceProvider(Mock())
+            assert await provider.async_check_index(f.RESOLUTION_5MIN)
+            assert session.get.call_args.args[0].endswith("index_quarterhour.json")
+            assert not await provider.async_check_index(f.RESOLUTION_HOUR)
+            assert session.get.call_args.args[0].endswith("index_hour.json")
+
+    asyncio.run(check_index())

@@ -91,7 +91,9 @@
       "battery_soc_order": "Minimum SOC must be lower than maximum SOC.",
       "battery_initial_soc": "Daily start SOC must be between minimum and maximum SOC.",
       "battery_entities_required": "Home consumption and PV generation are required for battery optimization.",
-      "ev_entity_required": "An EV energy meter is required for EV optimization."
+      "ev_entity_required": "An EV energy meter is required for EV optimization.",
+      "missing_source": "Energy meter not found.",
+      "cannot_connect": "SMARD price index unavailable. Please retry."
     },
     "abort": {
       "already_configured": "Dynamic Tariff Analyzer is already configured."

@@ -18,6 +18,16 @@ BASE = "https://www.smard.de/app/chart_data"
 class SmardPriceProvider(PriceProvider):
     """Download historical DE/LU day-ahead prices from SMARD."""
 
+    async def async_check_index(self, resolution: str) -> bool:
+        """Check the public index without downloading a full price history."""
+        session = async_get_clientsession(self.hass)
+        interval = "quarterhour" if resolution in ("quarterhour", "5minute") else "hour"
+        url = f"{BASE}/{SMARD_FILTER_MARKET_PRICE}/{SMARD_REGION}/index_{interval}.json"
+        async with session.get(url, timeout=10) as response:
+            response.raise_for_status()
+            data = await response.json()
+        return isinstance(data, dict) and bool(data.get("timestamps"))
+
     async def async_prices(self, start: datetime, end: datetime, resolution: str = "hour") -> list[MarketPriceInterval]:
         session = async_get_clientsession(self.hass)
         if resolution not in {"hour", "quarterhour"}:

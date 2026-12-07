@@ -9,6 +9,8 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
+from aiohttp import ClientError
+from .price_providers import SmardPriceProvider
 from .const import *
 
 
@@ -69,13 +71,25 @@ class DynamicTariffAnalyzerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._data: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
+        errors = {}
         if user_input is not None:
-            self._data.update(user_input)
             await self.async_set_unique_id(DOMAIN)
             self._abort_if_unique_id_configured()
-            return await self.async_step_current_type()
+            if self.hass.states.get(user_input[CONF_ENERGY_ENTITY]) is None:
+                errors[CONF_ENERGY_ENTITY] = "missing_source"
+            else:
+                try:
+                    available = await SmardPriceProvider(self.hass).async_check_index(
+                        user_input.get(CONF_RESOLUTION, DEFAULT_RESOLUTION)
+                    )
+                except (ClientError, OSError, TimeoutError, ValueError):
+                    available = False
+                if available:
+                    self._data.update(user_input)
+                    return await self.async_step_current_type()
+                errors["base"] = "cannot_connect"
         return self.async_show_form(
-            step_id="user",
+            step_id="user", errors=errors,
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_ENERGY_ENTITY): _entity(),

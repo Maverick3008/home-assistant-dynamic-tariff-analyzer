@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Validate the energy meter and check the SMARD index before setup. Report connection failures without creating an entry.
+
 ## 0.2.1
 
 - Validate custom dates when editing options, translate option errors and reject invalid initial charge values. Preserve existing statistics and caches.
