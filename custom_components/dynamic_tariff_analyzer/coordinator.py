@@ -293,6 +293,7 @@ class DynamicTariffAnalyzerCoordinator(DataUpdateCoordinator[AnalysisResult]):
                 dynamic_tariff=self._dynamic_tariff(),
                 requested_start=start,
                 requested_end=end,
+                shift_percent=float(self.config.get(CONF_SHIFT_PERCENT, DEFAULT_SHIFT_PERCENT)),
                 timezone=self.hass.config.time_zone,
                 resolution=resolution,
             )

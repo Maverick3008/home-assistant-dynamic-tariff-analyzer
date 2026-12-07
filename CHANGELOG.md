@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Add optional daily load shifting from 0 to 100% with separate cost, savings and shifted energy sensors. Existing profiles default to 0%.
+
 ## 0.2.2
 
 - Validate the energy meter and check the SMARD index before setup. Report connection failures without creating an entry.

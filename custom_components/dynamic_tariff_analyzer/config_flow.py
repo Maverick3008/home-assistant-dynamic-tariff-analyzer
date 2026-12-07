@@ -175,6 +175,7 @@ class DynamicTariffAnalyzerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="optimization",
             data_schema=vol.Schema(
                 {
+                    vol.Required(CONF_SHIFT_PERCENT, default=DEFAULT_SHIFT_PERCENT): _number(0, 100, 1, "%"),
                     vol.Required(CONF_EV_ENABLED, default=DEFAULT_EV_ENABLED): selector.BooleanSelector(),
                     vol.Required(CONF_BATTERY_ENABLED, default=DEFAULT_BATTERY_ENABLED): selector.BooleanSelector(),
                 }
@@ -358,6 +359,7 @@ class DynamicTariffAnalyzerOptionsFlow(config_entries.OptionsFlow):
             vol.Required(
                 CONF_DYNAMIC_BASE_FEE, default=current.get(CONF_DYNAMIC_BASE_FEE, DEFAULT_DYNAMIC_BASE_FEE)
             ): _number(0, 100, 0.01, "€/month"),
+            vol.Required(CONF_SHIFT_PERCENT, default=current.get(CONF_SHIFT_PERCENT, DEFAULT_SHIFT_PERCENT)): _number(0, 100, 1, "%"),
             vol.Required(CONF_EV_ENABLED, default=current.get(CONF_EV_ENABLED, DEFAULT_EV_ENABLED)): selector.BooleanSelector(),
             _optional_entity_field(CONF_EV_ENERGY_ENTITY, current): _entity(),
             vol.Required(

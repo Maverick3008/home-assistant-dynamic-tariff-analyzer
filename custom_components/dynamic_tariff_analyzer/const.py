@@ -5,9 +5,11 @@ from homeassistant.const import Platform
 
 DOMAIN = "dynamic_tariff_analyzer"
 NAME = "Dynamic Tariff Analyzer"
-VERSION = "0.2.2"
+VERSION = "0.3.0"
 PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 
+CONF_SHIFT_PERCENT = "shift_percent"
+DEFAULT_SHIFT_PERCENT = 0
 CONF_ENERGY_ENTITY = "energy_entity"
 CONF_PERIOD = "period"
 CONF_CUSTOM_START = "custom_start"

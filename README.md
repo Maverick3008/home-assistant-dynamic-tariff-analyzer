@@ -4,6 +4,12 @@ A standalone Home Assistant custom integration that compares historical electric
 
 It is a real Home Assistant integration under `custom_components/dynamic_tariff_analyzer` — **not a helper, not a YAML package, and not connected to any other project**.
 
+## Simulate load shifting
+
+In **Configure → Flexible share of daily grid import**, choose 0–100% (default 0%). The model moves up to that share from the highest priced intervals to the cheapest interval on the same local day. With 10 kWh imported and 20% flexibility, moving 2 kWh from €0.40 to €0.10 per kWh saves €0.60.
+
+Three sensors show shifted dynamic cost including base fees, savings against the unshifted dynamic tariff and energy actually moved. The cost sensor also reports `savings_vs_current_eur`. Only metered intervals with full price coverage participate. This idealized scenario assumes unlimited power and runs independently of EV and battery simulations. Savings may overlap. No devices are controlled.
+
 ## Three scenarios
 
 The analyzer calculates:

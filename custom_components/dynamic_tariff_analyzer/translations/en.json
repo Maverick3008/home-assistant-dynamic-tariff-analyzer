@@ -53,7 +53,11 @@
         "description": "Optionally add historical consumers whose energy demand could be shifted under a dynamic tariff. The integration only simulates and never controls devices.",
         "data": {
           "ev_enabled": "Optimize EV charging",
-          "battery_enabled": "Optimize home battery"
+          "battery_enabled": "Optimize home battery",
+          "shift_percent": "Flexible share of daily grid import"
+        },
+        "data_description": {
+          "shift_percent": "Move up to this share from the most expensive slots to the cheapest slot each day. Independent of EV and battery scenarios, with no power limit. Set 0% to disable shifting."
         }
       },
       "ev": {
@@ -139,7 +143,11 @@
           "battery_discharge_efficiency": "Discharge efficiency",
           "battery_degradation_cost": "Battery degradation cost per kWh",
           "feed_in_opportunity_price": "Feed-in tariff / opportunity value",
-          "battery_allow_grid_charge": "Allow grid charging"
+          "battery_allow_grid_charge": "Allow grid charging",
+          "shift_percent": "Flexible share of daily grid import"
+        },
+        "data_description": {
+          "shift_percent": "Move up to this share from the most expensive slots to the cheapest slot each day. Independent of EV and battery scenarios, with no power limit. Set 0% to disable shifting."
         }
       }
     },
@@ -255,6 +263,15 @@
       },
       "optimization_mode": {
         "name": "Optimization mode"
+      },
+      "shifted_cost": {
+        "name": "Dynamic cost after load shifting"
+      },
+      "shift_savings": {
+        "name": "Savings from load shifting"
+      },
+      "shifted_energy": {
+        "name": "Shifted grid import"
       }
     },
     "button": {

@@ -67,6 +67,8 @@ async def check_configuration():
         assert (await opt.async_step_init(values))["errors"]["base"] == code
     valid = {**custom, f.CONF_CUSTOM_END: "2026-03-01"}
     assert (await opt.async_step_init(valid))["data"] == valid
+    flexible = {**source, f.CONF_SHIFT_PERCENT: 20}
+    assert (await opt.async_step_init(flexible))["data"] == flexible
     assert (await opt.async_step_init(source))["data"] == source
     f._select(["flat"])
     f._number(0, 100, 1)

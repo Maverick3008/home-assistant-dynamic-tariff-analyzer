@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from statistics import median
 from zoneinfo import ZoneInfo
 
@@ -106,8 +106,12 @@ def analyze(
     requested_end: datetime,
     timezone: str,
     resolution: str,
+    shift_percent: float = 0.0,
 ) -> AnalysisResult:
     """Calculate historical costs by matching consumption and prices by timestamp."""
+    if not 0 <= shift_percent <= 100:
+        raise ValueError("shift_percent must be between 0 and 100")
+    daily_loads: dict[date, list[tuple[float, float]]] = defaultdict(list)
     tz = ZoneInfo(timezone)
     prices = sorted(prices, key=lambda item: item.start)
     result = AnalysisResult(
@@ -144,6 +148,8 @@ def analyze(
         current_price = current_tariff.price_at(local)
         dynamic_price = dynamic_tariff.retail_price(market)
         current_cost = kwh * current_price
+        if shift_percent:
+            daily_loads[local.date()].append((dynamic_price, kwh))
         dynamic_cost = kwh * dynamic_price
         market_cost = kwh * market
 
@@ -171,6 +177,20 @@ def analyze(
         interval_seconds = (item.end - item.start).total_seconds()
         month_seconds[month_key] += interval_seconds
         season_seconds[season_key] += interval_seconds
+
+    # Independent idealized scenario. Keep the original profile, EV and storage
+    # models untouched. Only fully priced intervals can receive or supply load.
+    result.shift_percent = shift_percent
+    for loads in daily_loads.values():
+        cheapest = min(price for price, _ in loads)
+        remaining = sum(energy for _, energy in loads) * shift_percent / 100
+        for price, energy in sorted(loads, reverse=True):
+            if remaining <= 0 or price <= cheapest:
+                break
+            moved = min(remaining, energy)
+            result.shifted_kwh += moved
+            result.shift_savings_eur += moved * (price - cheapest)
+            remaining -= moved
 
     covered_days = covered_seconds / 86400.0
     current_base = current_tariff.monthly_base_fee * covered_days / 30.436875

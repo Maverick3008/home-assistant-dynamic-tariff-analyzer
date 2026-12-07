@@ -109,6 +109,14 @@ class AnalysisResult:
     time_bands: dict[str, dict[str, Any]] = field(default_factory=dict)
     optimization: OptimizationSummary = field(default_factory=OptimizationSummary)
 
+    shift_percent: float = 0.0
+    shifted_kwh: float = 0.0
+    shift_savings_eur: float = 0.0
+
+    @property
+    def shifted_cost_eur(self) -> float:
+        return self.dynamic_cost_eur - self.shift_savings_eur
+
     def compact_dict(self) -> dict[str, Any]:
         return {
             "requested_start": self.requested_start.isoformat(),
@@ -118,6 +126,10 @@ class AnalysisResult:
             "energy_kwh": round(self.energy_kwh, 3),
             "current_cost_eur": round(self.current_cost_eur, 2),
             "dynamic_cost_eur": round(self.dynamic_cost_eur, 2),
+            "shift_percent": self.shift_percent,
+            "shifted_kwh": round(self.shifted_kwh, 3),
+            "shifted_cost_eur": round(self.shifted_cost_eur, 2),
+            "shift_savings_eur": round(self.shift_savings_eur, 2),
             "savings_eur": round(self.savings_eur, 2),
             "savings_percent": None if self.savings_percent is None else round(self.savings_percent, 2),
             "coverage_percent": round(self.coverage_percent, 2),

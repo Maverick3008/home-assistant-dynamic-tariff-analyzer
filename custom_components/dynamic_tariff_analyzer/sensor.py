@@ -20,6 +20,9 @@ class AnalyzerSensorDescription(SensorEntityDescription):
 
 
 DESCRIPTIONS = (
+    AnalyzerSensorDescription(key="shifted_cost", translation_key="shifted_cost", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.shifted_cost_eur, 2)),
+    AnalyzerSensorDescription(key="shift_savings", translation_key="shift_savings", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.shift_savings_eur, 2)),
+    AnalyzerSensorDescription(key="shifted_energy", translation_key="shifted_energy", native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, device_class=SensorDeviceClass.ENERGY, value_fn=lambda r: round(r.shifted_kwh, 3)),
     AnalyzerSensorDescription(key="current_cost", translation_key="current_cost", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.current_cost_eur, 2)),
     AnalyzerSensorDescription(key="dynamic_cost", translation_key="dynamic_cost", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.dynamic_cost_eur, 2)),
     AnalyzerSensorDescription(key="savings", translation_key="savings", native_unit_of_measurement="EUR", device_class=SensorDeviceClass.MONETARY, value_fn=lambda r: round(r.savings_eur, 2)),
@@ -64,6 +67,12 @@ class DynamicTariffAnalyzerSensor(DynamicTariffAnalyzerEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         result = self.coordinator.data
+        if self.entity_description.key == "shifted_cost":
+            return {
+                "shift_percent": result.shift_percent,
+                "savings_vs_current_eur": round(result.current_cost_eur - result.shifted_cost_eur, 2),
+                "unshifted_dynamic_cost_eur": round(result.dynamic_cost_eur, 2),
+            }
         if self.entity_description.key == "winter_savings":
             winter = result.seasonal.get("winter", {})
             return {

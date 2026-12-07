@@ -4,6 +4,14 @@ Eine eigenständige Home-Assistant-Custom-Integration, die historischen Stromver
 
 Die Integration ist eine echte Home-Assistant-Integration unter `custom_components/dynamic_tariff_analyzer`: **kein Helper, keine YAML-Lösung und keine Verbindung zu anderen Projekten**.
 
+## Lastverschiebung simulieren
+
+Unter **Konfigurieren → Verschiebbarer Anteil des täglichen Netzbezugs** kannst du 0 bis 100 % einstellen. Bei 0 % bleibt der Verbrauch unverändert. Bei 10 kWh Netzbezug und 20 % verschiebt das Modell bis zu 2 kWh aus den teuersten Intervallen in das günstigste Intervall desselben lokalen Tages. Von 40 auf 10 ct/kWh spart das für 2 kWh 60 Cent.
+
+Drei Sensoren zeigen die dynamischen Kosten inklusive Grundpreis, die Ersparnis gegenüber dem dynamischen Tarif ohne Verschiebung und den tatsächlich verschobenen Netzbezug. Der Kostensensor enthält zusätzlich den Vergleich zum bisherigen Tarif als Attribut `savings_vs_current_eur`.
+
+Das Modell nutzt nur Intervalle mit Verbrauchsdaten und vollständiger Preisabdeckung. Es setzt keine Leistungsgrenze und berechnet das theoretische Potenzial unabhängig von Auto und Akku. Die Ersparnisse der Szenarien können sich überschneiden. Geräte werden nicht gesteuert.
+
 ## Drei Vergleichsszenarien
 
 Der Analyzer beantwortet jetzt drei getrennte Fragen:

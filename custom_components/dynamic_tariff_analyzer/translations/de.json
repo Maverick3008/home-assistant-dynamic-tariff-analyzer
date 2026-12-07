@@ -53,7 +53,11 @@
         "description": "Optional kannst du historische Verbraucher angeben, deren Energiebedarf bei einem dynamischen Tarif zeitlich verschoben werden könnte. Die Integration simuliert nur und steuert keine Geräte.",
         "data": {
           "ev_enabled": "Elektroauto optimieren",
-          "battery_enabled": "Batteriespeicher optimieren"
+          "battery_enabled": "Batteriespeicher optimieren",
+          "shift_percent": "Verschiebbarer Anteil des täglichen Netzbezugs"
+        },
+        "data_description": {
+          "shift_percent": "Bis zu diesem Anteil wird vom teuersten ins günstigste Zeitfenster desselben Tages verschoben. Eigenständige Simulation ohne Leistungsgrenze, unabhängig von Auto und Akku. 0 % deaktiviert die Verschiebung."
         }
       },
       "ev": {
@@ -139,7 +143,11 @@
           "battery_discharge_efficiency": "Entladewirkungsgrad",
           "battery_degradation_cost": "Akkukosten/Verschleiß je kWh",
           "feed_in_opportunity_price": "Einspeisevergütung / Opportunitätswert",
-          "battery_allow_grid_charge": "Netzladung erlauben"
+          "battery_allow_grid_charge": "Netzladung erlauben",
+          "shift_percent": "Verschiebbarer Anteil des täglichen Netzbezugs"
+        },
+        "data_description": {
+          "shift_percent": "Bis zu diesem Anteil wird vom teuersten ins günstigste Zeitfenster desselben Tages verschoben. Eigenständige Simulation ohne Leistungsgrenze, unabhängig von Auto und Akku. 0 % deaktiviert die Verschiebung."
         }
       }
     },
@@ -218,6 +226,15 @@
       },
       "optimization_mode": {
         "name": "Optimierungsmodus"
+      },
+      "shifted_cost": {
+        "name": "Dynamische Kosten mit Lastverschiebung"
+      },
+      "shift_savings": {
+        "name": "Ersparnis durch Lastverschiebung"
+      },
+      "shifted_energy": {
+        "name": "Verschobener Netzbezug"
       }
     },
     "button": {
